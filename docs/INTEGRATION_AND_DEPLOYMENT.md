@@ -4,10 +4,17 @@
 
 This repository implements **OUR NEW MEMBERSHIP PORTAL** (React + Vite + TypeScript frontend, FastAPI + SQLAlchemy + PostgreSQL backend, Cloudinary authenticated receipt storage, and self-hosted n8n email automation).
 
-It integrates cleanly with three external systems without recreating or modifying them:
-1. **Existing Admin Portal** (`POST /api/v1/integrations/admin-decision`)
-2. **External Payment Verification Team** (`POST /api/v1/integrations/payment-verification`)
-3. **External Receipt Generation Team** (`GET /api/v1/integrations/receipt-handoff/{request_id}` + optional outbound webhook)
+### Manual Admin Workflow (No External Admin API)
+The existing independent admin platform does **not** have an API or webhook integration. Instead:
+1. Applicants submit registrations on our portal (`PENDING_ADMIN_APPROVAL`).
+2. Authorised admins log into `/admin/login` on our portal, filter applications by status/date, and export CSV or Excel (`.xlsx`).
+3. Admins manually enter/copy the applicant details into the existing independent admin platform.
+4. Returning to our portal, admins click **Approve** (with an explicit confirmation dialog attesting that manual entry in the existing platform is complete) or **Reject** (with a mandatory reason).
+5. Approval/rejection updates PostgreSQL, records an audit event, and triggers the n8n email workflow.
+
+Subsequent stages integrate with:
+1. **External Payment Verification Team** (`POST /api/v1/integrations/payment-verification`)
+2. **External Receipt Generation Team** (`GET /api/v1/integrations/receipt-handoff/{request_id}` + optional outbound webhook)
 
 ---
 
@@ -97,24 +104,12 @@ In n8n:
 
 ## 5. External Integration Contracts
 
-### A. External Admin Portal → `POST /api/v1/integrations/admin-decision`
-Headers:
-- `X-API-Key: <ADMIN_INTEGRATION_API_KEY>`
-- `X-Signature: sha256=<HMAC_SHA256_HEX>` (recommended, computed over raw JSON body with `ADMIN_INTEGRATION_HMAC_SECRET`)
-
-Body:
-```json
-{
-  "request_id": "MHM-2026-A1B2C3D4",
-  "decision": "APPROVED",
-  "decision_timestamp": "2026-12-29T10:00:00Z",
-  "admin_reference": "ADMIN-007",
-  "applicant_name": "Optional Full Name",
-  "rejection_reason": "Optional reason when REJECTED",
-  "event_id": "unique-idempotency-id"
-}
-```
-**If the existing admin portal does not support webhooks:** Use the adapter pattern in `backend/app/integrations/admin_adapter.py` with an n8n scheduled workflow (polling a Google Sheet / DB export / email inbox used by the admin team) that POSTs to `/api/v1/integrations/admin-decision`.
+### A. Protected Admin Portal Endpoints (Internal to Our Portal)
+- `POST /api/v1/admin/login` — Returns signed Bearer token (`ADMIN_PORTAL_USERNAME` / `ADMIN_PORTAL_PASSWORD`).
+- `GET /api/v1/admin/registrations` — Filter by `status`, `date_from`, `date_to`, `search`.
+- `GET /api/v1/admin/registrations/export?format=csv|xlsx` — Exports all 11 required columns.
+- `POST /api/v1/admin/registrations/{request_id}/approve` — Requires `{ "external_entry_confirmed": true }`.
+- `POST /api/v1/admin/registrations/{request_id}/reject` — Requires `{ "rejection_reason": "..." }`.
 
 ### B. External Payment Verification → `POST /api/v1/integrations/payment-verification`
 Headers:
