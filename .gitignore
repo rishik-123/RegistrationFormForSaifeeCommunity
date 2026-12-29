@@ -25,6 +25,7 @@ frontend/node_modules/
 .env.*.local
 backend/.env
 frontend/.env
+n8n/.env
 
 # IDE & OS
 .vscode/
