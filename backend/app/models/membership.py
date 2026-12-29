@@ -87,6 +87,7 @@ class AdminDecision(Base):
     decision: Mapped[str] = mapped_column(String(20), nullable=False)  # APPROVED | REJECTED
     admin_reference: Mapped[str] = mapped_column(String(128), nullable=False)
     decision_timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    external_entry_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     external_event_id: Mapped[str | None] = mapped_column(String(128), unique=True, nullable=True)
     raw_payload: Mapped[dict | None] = mapped_column(JSON, nullable=True)

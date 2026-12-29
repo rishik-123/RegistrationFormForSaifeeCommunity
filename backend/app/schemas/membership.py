@@ -150,28 +150,79 @@ class ReceiptUploadResponse(BaseModel):
     message: str
 
 
-class AdminDecisionRequest(BaseModel):
-    request_id: str = Field(..., min_length=6, max_length=32)
-    decision: Literal["APPROVED", "REJECTED"]
-    decision_timestamp: datetime
-    admin_reference: str = Field(..., min_length=2, max_length=128)
-    rejection_reason: str | None = Field(default=None, max_length=1000)
+class AdminLoginRequest(BaseModel):
+    username: str = Field(..., min_length=1, max_length=100)
+    password: str = Field(..., min_length=1, max_length=200)
+
+
+class AdminLoginResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
+    username: str
+
+
+class AdminApproveRequest(BaseModel):
+    external_entry_confirmed: bool
     applicant_name: str | None = Field(default=None, max_length=200)
-    event_id: str | None = Field(default=None, max_length=128)
 
-    @field_validator("request_id")
+    @field_validator("external_entry_confirmed")
     @classmethod
-    def normalize_req_id(cls, v: str) -> str:
-        return v.strip().upper()
+    def must_confirm_external_entry(cls, v: bool) -> bool:
+        if v is not True:
+            raise ValueError(
+                "You must confirm that the applicant's details have been manually entered into the existing admin platform."
+            )
+        return v
 
 
-class AdminDecisionResponse(BaseModel):
+class AdminRejectRequest(BaseModel):
+    rejection_reason: str = Field(..., min_length=3, max_length=1000)
+
+    @field_validator("rejection_reason")
+    @classmethod
+    def strip_reason(cls, v: str) -> str:
+        val = v.strip()
+        if len(val) < 3:
+            raise ValueError("A rejection reason of at least 3 characters is required.")
+        return val
+
+
+class AdminActionResponse(BaseModel):
     request_id: str
     decision: str
     new_status: ApplicationStatus
-    processed_at: datetime
-    duplicate: bool = False
+    admin_reference: str
+    decision_timestamp: datetime
+    external_entry_confirmed: bool = False
     message: str
+
+
+class AdminRegistrationItem(BaseModel):
+    request_id: str
+    marol_file_no: str
+    its_no: str
+    sector: str
+    subsector: str
+    flat_floor_wing: str
+    mobile_number: str
+    whatsapp_number: str
+    email: str
+    applicant_name: str | None
+    consent_accepted: bool
+    consent_timestamp: datetime
+    status: ApplicationStatus
+    rejection_reason: str | None = None
+    admin_reference: str | None = None
+    decision_timestamp: datetime | None = None
+    external_entry_confirmed: bool = False
+    created_at: datetime
+    updated_at: datetime
+
+
+class AdminRegistrationListResponse(BaseModel):
+    total: int
+    items: list[AdminRegistrationItem]
 
 
 class PaymentVerificationRequest(BaseModel):

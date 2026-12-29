@@ -1,10 +1,14 @@
+import base64
 import hashlib
 import hmac
+import json
 import secrets
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timezone
-from fastapi import Header, HTTPException, Request, status
+from fastapi import Depends, Header, HTTPException, Request, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from app.core.config import get_settings
 
 
 def generate_request_id() -> str:
@@ -86,3 +90,58 @@ def verify_integration_auth(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid HMAC webhook signature.",
             )
+
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def create_admin_access_token(username: str) -> tuple[str, int]:
+    """Create an HMAC-SHA256 signed bearer token for authenticated portal administrators."""
+    settings = get_settings()
+    expires_in = settings.ADMIN_TOKEN_EXPIRE_MINUTES * 60
+    payload = {
+        "sub": username,
+        "role": "admin",
+        "exp": int(time.time()) + expires_in,
+    }
+    payload_b64 = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":")).encode("utf-8")).decode("ascii")
+    sig = hmac.new(settings.SECRET_KEY.encode("utf-8"), payload_b64.encode("ascii"), hashlib.sha256).hexdigest()
+    return f"{payload_b64}.{sig}", expires_in
+
+
+def verify_admin_access_token(token: str) -> str:
+    settings = get_settings()
+    try:
+        payload_b64, provided_sig = token.split(".", 1)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid admin token format.") from exc
+
+    expected_sig = hmac.new(
+        settings.SECRET_KEY.encode("utf-8"),
+        payload_b64.encode("ascii"),
+        hashlib.sha256,
+    ).hexdigest()
+    if not hmac.compare_digest(provided_sig, expected_sig):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid admin token signature.")
+
+    try:
+        padded = payload_b64 + "=" * (-len(payload_b64) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Malformed admin token.") from exc
+
+    if payload.get("role") != "admin" or int(payload.get("exp", 0)) < int(time.time()):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Admin session expired. Please log in again.")
+
+    return str(payload["sub"])
+
+
+def get_current_admin(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> str:
+    if not credentials or credentials.scheme.lower() != "bearer":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Admin authentication required.",
+        )
+    return verify_admin_access_token(credentials.credentials)
