@@ -1,9 +1,11 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 from app.api.v1.router import api_router
 from app.core.config import get_settings
-from app.core.database import Base, SessionLocal, engine
+from app.core.database import Base, SessionLocal, engine, get_db
 from app.models.membership import PortalSetting
 
 DEFAULT_PORTAL_SETTINGS = [
@@ -75,3 +77,9 @@ app.include_router(api_router)
 @app.get("/health", tags=["Health"])
 def health_check():
     return {"status": "ok", "service": settings.APP_NAME}
+
+
+@app.get("/api/v1/health/ready", tags=["Health"])
+def readiness_check(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    return {"status": "ready", "database": "connected", "service": settings.APP_NAME}
