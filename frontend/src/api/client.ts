@@ -1,4 +1,7 @@
 import type {
+  AdminActionResponse,
+  AdminLoginResponse,
+  AdminRegistrationListResponse,
   ApplicationStatusResponse,
   PortalConfig,
   ReceiptUploadResponse,
@@ -86,4 +89,104 @@ export function uploadReceiptWithProgress(
     formData.append("file", file);
     xhr.send(formData);
   });
+}
+
+export async function adminLogin(
+  username: string,
+  password: string
+): Promise<AdminLoginResponse> {
+  const res = await fetch(`${API_BASE}/admin/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  return parseJsonOrThrow<AdminLoginResponse>(res);
+}
+
+export interface AdminFilterParams {
+  status?: string;
+  date_from?: string;
+  date_to?: string;
+  search?: string;
+}
+
+function buildAdminQuery(params: AdminFilterParams): string {
+  const qs = new URLSearchParams();
+  if (params.status) qs.set("status", params.status);
+  if (params.date_from) qs.set("date_from", params.date_from);
+  if (params.date_to) qs.set("date_to", params.date_to);
+  if (params.search) qs.set("search", params.search);
+  return qs.toString();
+}
+
+export async function fetchAdminRegistrations(
+  token: string,
+  params: AdminFilterParams
+): Promise<AdminRegistrationListResponse> {
+  const query = buildAdminQuery(params);
+  const res = await fetch(`${API_BASE}/admin/registrations${query ? `?${query}` : ""}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return parseJsonOrThrow<AdminRegistrationListResponse>(res);
+}
+
+export async function downloadAdminExport(
+  token: string,
+  format: "csv" | "xlsx",
+  params: AdminFilterParams
+): Promise<void> {
+  const query = buildAdminQuery(params);
+  const sep = query ? `&${query}` : "";
+  const res = await fetch(`${API_BASE}/admin/registrations/export?format=${format}${sep}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.detail || "Export failed.");
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `mhm_registrations.${format}`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+export async function approveRegistration(
+  token: string,
+  requestId: string,
+  external_entry_confirmed: boolean,
+  applicant_name?: string
+): Promise<AdminActionResponse> {
+  const res = await fetch(`${API_BASE}/admin/registrations/${encodeURIComponent(requestId)}/approve`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      external_entry_confirmed,
+      applicant_name: applicant_name?.trim() || undefined,
+    }),
+  });
+  return parseJsonOrThrow<AdminActionResponse>(res);
+}
+
+export async function rejectRegistration(
+  token: string,
+  requestId: string,
+  rejection_reason: string
+): Promise<AdminActionResponse> {
+  const res = await fetch(`${API_BASE}/admin/registrations/${encodeURIComponent(requestId)}/reject`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ rejection_reason }),
+  });
+  return parseJsonOrThrow<AdminActionResponse>(res);
 }

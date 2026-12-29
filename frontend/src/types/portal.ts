@@ -88,3 +88,47 @@ export interface ReceiptUploadResponse {
   uploaded_at: string;
   message: string;
 }
+
+export interface AdminLoginResponse {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+  username: string;
+}
+
+export interface AdminRegistrationItem {
+  request_id: string;
+  marol_file_no: string;
+  its_no: string;
+  sector: string;
+  subsector: string;
+  flat_floor_wing: string;
+  mobile_number: string;
+  whatsapp_number: string;
+  email: string;
+  applicant_name: string | null;
+  consent_accepted: boolean;
+  consent_timestamp: string;
+  status: ApplicationStatus;
+  rejection_reason: string | null;
+  admin_reference: string | null;
+  decision_timestamp: string | null;
+  external_entry_confirmed: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminRegistrationListResponse {
+  total: number;
+  items: AdminRegistrationItem[];
+}
+
+export interface AdminActionResponse {
+  request_id: string;
+  decision: string;
+  new_status: ApplicationStatus;
+  admin_reference: string;
+  decision_timestamp: string;
+  external_entry_confirmed: boolean;
+  message: string;
+}
