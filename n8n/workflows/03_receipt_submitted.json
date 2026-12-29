@@ -1,0 +1,68 @@
+{
+  "name": "MHM - 03 Payment Receipt Submitted",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mhm-receipt-submitted",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-receipt",
+      "name": "Webhook - Receipt Submitted",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{$env.MHM_SMTP_FROM_EMAIL}}",
+        "toEmail": "={{$json.body.verification_team_email}}",
+        "subject": "Payment Receipt Verification Required – {{$json.body.request_id}}",
+        "emailType": "text",
+        "message": "=A payment receipt has been submitted and requires verification.\n\nRequest ID: {{$json.body.request_id}}\nITS No: {{$json.body.its_no}}\nMarol File No: {{$json.body.marol_file_no}}\nReceipt ID: {{$json.body.receipt_id}}\nFilename: {{$json.body.original_filename}}\nFile Size: {{$json.body.file_size_bytes}} bytes\nStatus: {{$json.body.status}}"
+      },
+      "id": "notify-verification-team",
+      "name": "Notify Payment Verification Team",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [540, 180]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{$env.MHM_SMTP_FROM_EMAIL}}",
+        "toEmail": "={{$json.body.recipient_email}}",
+        "subject": "Maktabat Hamidiyah – Marol | Payment Receipt Received ({{$json.body.request_id}})",
+        "emailType": "text",
+        "message": "=Dear {{$json.body.recipient_name}},\n\nSalaam-e-Jameel,\n\nWe have received your payment receipt ({{$json.body.original_filename}}) for Request ID {{$json.body.request_id}}.\n\nCurrent Status: RECEIPT_SUBMITTED\n\nPlease note that receipt submission does not automatically mark your payment as verified. Our payment verification team will review your receipt and update your application status.\n\nWith warm regards,\nMaktabat Hamidiyah – Marol"
+      },
+      "id": "acknowledge-applicant",
+      "name": "Send Applicant Acknowledgement",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [540, 420]
+    }
+  ],
+  "connections": {
+    "Webhook - Receipt Submitted": {
+      "main": [
+        [
+          {
+            "node": "Notify Payment Verification Team",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Applicant Acknowledgement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "name": "MHM - 02 Admin Decision",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mhm-admin-decision",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-admin",
+      "name": "Webhook - Admin Decision",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.body.decision}}",
+              "operation": "equals",
+              "value2": "APPROVED"
+            }
+          ]
+        }
+      },
+      "id": "branch-decision",
+      "name": "Approval or Rejection Branch",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{$env.MHM_SMTP_FROM_EMAIL}}",
+        "toEmail": "={{$json.body.guidelines_email.recipient_email}}",
+        "subject": "={{$json.body.guidelines_email.subject}}",
+        "emailType": "text",
+        "message": "={{$json.body.guidelines_email.body_text}}"
+      },
+      "id": "send-approved-email",
+      "name": "Send Official Guidelines Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [760, 180]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{$env.MHM_SMTP_FROM_EMAIL}}",
+        "toEmail": "={{$json.body.recipient_email}}",
+        "subject": "Maktabat Hamidiyah – Marol | Membership Application Update ({{$json.body.request_id}})",
+        "emailType": "text",
+        "message": "=Dear {{$json.body.recipient_name}},\n\nSalaam-e-Jameel,\n\nWe regret to inform you that your membership registration request ({{$json.body.request_id}}, ITS: {{$json.body.its_no}}) could not be approved at this time.\n\nReason: {{$json.body.rejection_reason || 'Please contact Maktabat Hamidiyah – Marol administration for clarification.'}}\n\nWith warm regards,\nMaktabat Hamidiyah – Marol Administration"
+      },
+      "id": "send-rejected-email",
+      "name": "Send Rejection Notification Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [760, 420]
+    }
+  ],
+  "connections": {
+    "Webhook - Admin Decision": {
+      "main": [
+        [
+          {
+            "node": "Approval or Rejection Branch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval or Rejection Branch": {
+      "main": [
+        [
+          {
+            "node": "Send Official Guidelines Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Rejection Notification Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

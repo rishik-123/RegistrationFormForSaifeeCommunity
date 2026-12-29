@@ -1,0 +1,83 @@
+{
+  "name": "MHM - 01 Registration Submitted",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mhm-registration-submitted",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-reg",
+      "name": "Webhook - Registration Submitted",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.body.event}}",
+              "operation": "equals",
+              "value2": "REGISTRATION_SUBMITTED"
+            },
+            {
+              "value1": "={{$json.body.recipient_email}}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "id": "validate-reg",
+      "name": "Validate Event",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{$env.MHM_SMTP_FROM_EMAIL}}",
+        "toEmail": "={{$json.body.recipient_email}}",
+        "subject": "Maktabat Hamidiyah – Marol | Registration Received ({{$json.body.request_id}})",
+        "emailType": "text",
+        "message": "=Salaam-e-Jameel,\n\nWe have received your membership registration request for Maktabat Hamidiyah – Marol.\n\nRequest ID: {{$json.body.request_id}}\nMarol File No: {{$json.body.marol_file_no}}\nITS No: {{$json.body.its_no}}\nCurrent Status: {{$json.body.status}}\n\nYour application is currently pending administrative approval. You will receive another email once reviewed.\n\nWith warm regards,\nMaktabat Hamidiyah – Marol"
+      },
+      "id": "send-email-reg",
+      "name": "Send Registration Confirmation Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [740, 220]
+    }
+  ],
+  "connections": {
+    "Webhook - Registration Submitted": {
+      "main": [
+        [
+          {
+            "node": "Validate Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Event": {
+      "main": [
+        [
+          {
+            "node": "Send Registration Confirmation Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
