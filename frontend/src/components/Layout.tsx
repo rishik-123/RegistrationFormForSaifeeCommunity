@@ -47,7 +47,12 @@ export function Layout({ children }: { children: ReactNode }) {
           }}
         >
           <span>Maktabat Hamidiyah – Marol • Community Library Membership Portal</span>
-          <span>Payments are processed exclusively via the official iJamaat App / Portal</span>
+          <span>
+            Payments via official iJamaat App / Portal •{" "}
+            <NavLink to="/admin/login" style={{ textDecoration: "underline" }}>
+              Admin Portal
+            </NavLink>
+          </span>
         </div>
       </footer>
     </div>
