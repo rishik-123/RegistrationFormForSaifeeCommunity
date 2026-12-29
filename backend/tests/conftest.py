@@ -13,8 +13,8 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
-os.environ["ADMIN_INTEGRATION_API_KEY"] = "test-admin-key"
-os.environ["ADMIN_INTEGRATION_HMAC_SECRET"] = "test-admin-hmac"
+os.environ["ADMIN_PORTAL_USERNAME"] = "test_admin"
+os.environ["ADMIN_PORTAL_PASSWORD"] = "test_admin_pass"
 os.environ["PAYMENT_VERIFICATION_API_KEY"] = "test-payment-key"
 os.environ["PAYMENT_VERIFICATION_HMAC_SECRET"] = "test-payment-hmac"
 os.environ["RECEIPT_HANDOFF_API_KEY"] = "test-handoff-key"
