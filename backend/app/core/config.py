@@ -33,8 +33,8 @@ class Settings(BaseSettings):
     N8N_WEBHOOK_RECEIPT_SUBMITTED: str = "http://localhost:5678/webhook/mhm-receipt-submitted"
     N8N_OUTBOUND_AUTH_TOKEN: str = ""
 
-    ADMIN_PORTAL_USERNAME: str = "mhm_admin"
-    ADMIN_PORTAL_PASSWORD: str = "change-me-admin-password"
+    ADMIN_PORTAL_USERNAME: str = "admin"
+    ADMIN_PORTAL_PASSWORD: str = "admin123"
     ADMIN_TOKEN_EXPIRE_MINUTES: int = 480
 
     PAYMENT_VERIFICATION_API_KEY: str = ""
