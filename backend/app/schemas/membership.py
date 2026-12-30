@@ -198,6 +198,25 @@ class AdminActionResponse(BaseModel):
     message: str
 
 
+class AdminVerifyPaymentRequest(BaseModel):
+    verification_status: Literal["VERIFIED", "REJECTED"]
+    verification_reference: str | None = Field(default=None, max_length=128)
+    notes: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("notes")
+    @classmethod
+    def validate_notes(cls, v: str | None) -> str | None:
+        return v.strip() if v else None
+
+
+class AdminReceiptUrlResponse(BaseModel):
+    request_id: str
+    receipt_id: int
+    original_filename: str
+    mime_type: str
+    signed_url: str
+
+
 class AdminRegistrationItem(BaseModel):
     request_id: str
     marol_file_no: str
@@ -216,6 +235,7 @@ class AdminRegistrationItem(BaseModel):
     admin_reference: str | None = None
     decision_timestamp: datetime | None = None
     external_entry_confirmed: bool = False
+    latest_receipt: ReceiptSummary | None = None
     created_at: datetime
     updated_at: datetime
 
