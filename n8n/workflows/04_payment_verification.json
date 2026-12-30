@@ -46,7 +46,7 @@
         "toEmail": "={{ $json.body.recipient_email }}",
         "subject": "=Maktabat Hamidiyah – Marol | Payment Verified ({{ $json.body.request_id }})",
         "emailFormat": "text",
-        "text": "=Dear {{ $json.body.recipient_name }},\n\nSalaam-e-Jameel,\n\nYour payment for Maktabat Hamidiyah – Marol membership has been verified.\n\nRequest ID: {{ $json.body.request_id }}\nVerification Reference: {{ $json.body.verification_reference }}\nStatus: {{ $json.body.status }}\n\nYou will receive your official membership receipt shortly.\n\nWith warm regards,\nMaktabat Hamidiyah – Marol"
+        "text": "=Dear {{ $json.body.recipient_name }},\n\nSalaam-e-Jameel,\n\nYour payment for Maktabat Hamidiyah – Marol membership has been verified.\n\nRequest ID: {{ $json.body.request_id }}\nVerification Reference: {{ $json.body.verification_reference }}\nStatus: {{ $json.body.status }}\n\nWith warm regards,\nMaktabat Hamidiyah – Marol"
       },
       "id": "send-pay-verified-email",
       "name": "Send Payment Verified Email",
