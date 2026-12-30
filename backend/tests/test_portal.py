@@ -336,3 +336,62 @@ def test_payment_verification_and_receipt_handoff(client):
     assert h_data["request_id"] == reg["request_id"]
     assert h_data["verification_reference"] == "PAY-VER-9001"
     assert h_data["applicant_name"] == "Mufaddal Bhai"
+
+
+def test_in_portal_admin_receipt_preview_and_payment_verification(client):
+    reg = client.post(
+        "/api/v1/registrations",
+        json=_valid_registration_payload(its_no="30456795", marol_file_no="MRL-2006"),
+    ).json()
+    headers = _admin_headers(client)
+
+    client.post(
+        f"/api/v1/admin/registrations/{reg['request_id']}/approve",
+        json={"external_entry_confirmed": True, "applicant_name": "Zainab Bai"},
+        headers=headers,
+    )
+
+    png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+    with patch("app.services.cloudinary_service.cloudinary.uploader.upload") as mock_upload:
+        mock_upload.return_value = {
+            "public_id": f"maktabat_hamidiyah/receipts/{reg['request_id']}/receipt_png2",
+            "asset_id": "asset_png2",
+            "version": 1700000002,
+            "resource_type": "image",
+            "format": "png",
+        }
+        up = client.post(
+            f"/api/v1/registrations/{reg['request_id']}/receipt",
+            data={"its_no": "30456795"},
+            files={"file": ("receipt2.png", png_bytes, "image/png")},
+        )
+        assert up.status_code == 201
+
+    with patch(
+        "app.services.cloudinary_service.cloudinary.utils.cloudinary_url",
+        return_value=("https://res.cloudinary.com/test-cloud/image/authenticated/s--sig--/receipt_png2", {}),
+    ):
+        url_resp = client.get(
+            f"/api/v1/admin/registrations/{reg['request_id']}/receipt-url",
+            headers=headers,
+        )
+        assert url_resp.status_code == 200
+        assert "https://res.cloudinary.com/" in url_resp.json()["signed_url"]
+
+    # Rejecting payment requires notes
+    bad_reject = client.post(
+        f"/api/v1/admin/registrations/{reg['request_id']}/verify-payment",
+        json={"verification_status": "REJECTED", "notes": ""},
+        headers=headers,
+    )
+    assert bad_reject.status_code == 422
+
+    # Verify payment directly from Admin Portal
+    verify_resp = client.post(
+        f"/api/v1/admin/registrations/{reg['request_id']}/verify-payment",
+        json={"verification_status": "VERIFIED", "notes": "Screenshot verified in portal"},
+        headers=headers,
+    )
+    assert verify_resp.status_code == 200
+    assert verify_resp.json()["new_status"] == "PAYMENT_VERIFIED"
+    assert verify_resp.json()["receipt_handoff_ready"] is True
