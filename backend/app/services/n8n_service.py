@@ -258,3 +258,35 @@ class N8nWorkflowService:
             request_id=registration.request_id,
             payload=payload,
         )
+
+    def trigger_payment_verification(
+        self,
+        db: Session,
+        registration: MembershipRegistration,
+        verification_status: str,
+        verification_reference: str,
+        verification_timestamp: datetime,
+        notes: str | None = None,
+    ) -> None:
+        payload = {
+            "event": "PAYMENT_VERIFICATION",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "verification_status": verification_status,
+            "verification_reference": verification_reference,
+            "verification_timestamp": verification_timestamp.isoformat(),
+            "notes": notes,
+            "request_id": registration.request_id,
+            "its_no": registration.its_no,
+            "marol_file_no": registration.marol_file_no,
+            "recipient_email": registration.email,
+            "whatsapp_number": registration.whatsapp_number,
+            "recipient_name": registration.applicant_name or f"Member (ITS: {registration.its_no})",
+            "status": registration.status.value,
+        }
+        self._post_webhook(
+            db=db,
+            event_type="PAYMENT_VERIFICATION",
+            target_url=self.settings.N8N_WEBHOOK_PAYMENT_VERIFICATION,
+            request_id=registration.request_id,
+            payload=payload,
+        )
