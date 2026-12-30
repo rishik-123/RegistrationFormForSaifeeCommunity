@@ -13,16 +13,21 @@ from app.schemas.membership import (
     AdminApproveRequest,
     AdminLoginRequest,
     AdminLoginResponse,
+    AdminReceiptUrlResponse,
     AdminRegistrationListResponse,
     AdminRejectRequest,
+    AdminVerifyPaymentRequest,
+    PaymentVerificationResponse,
 )
 from app.services.admin_service import (
     approve_registration,
     generate_csv_export,
     generate_xlsx_export,
+    get_admin_receipt_signed_url,
     query_registrations,
     reject_registration,
     to_admin_item,
+    verify_payment_in_portal,
 )
 
 router = APIRouter(prefix="/admin", tags=["Admin Portal"])
@@ -130,6 +135,30 @@ def admin_reject_registration(
     admin_username: str = Depends(get_current_admin),
 ):
     return reject_registration(
+        db=db,
+        request_id=request_id,
+        admin_username=admin_username,
+        payload=payload,
+    )
+
+
+@router.get("/registrations/{request_id}/receipt-url", response_model=AdminReceiptUrlResponse)
+def admin_get_receipt_url(
+    request_id: str,
+    db: Session = Depends(get_db),
+    _: str = Depends(get_current_admin),
+):
+    return get_admin_receipt_signed_url(db=db, request_id=request_id)
+
+
+@router.post("/registrations/{request_id}/verify-payment", response_model=PaymentVerificationResponse)
+def admin_verify_payment(
+    request_id: str,
+    payload: AdminVerifyPaymentRequest,
+    db: Session = Depends(get_db),
+    admin_username: str = Depends(get_current_admin),
+):
+    return verify_payment_in_portal(
         db=db,
         request_id=request_id,
         admin_username=admin_username,
