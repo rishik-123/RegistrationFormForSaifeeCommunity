@@ -1,36 +1,49 @@
-import { AlertCircle, Clock, MessageCircle, Search, Upload } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { AlertCircle, Clock, Search, Upload } from "lucide-react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { lookupApplicationStatus } from "../api/client";
 import { StatusBadge } from "../components/StatusBadge";
 import type { ApplicationStatusResponse } from "../types/portal";
+import { clearSavedPendingTicket, getSavedPendingTicket } from "../utils/ticketStorage";
 
 export function StatusPage() {
-  const [requestId, setRequestId] = useState("");
-  const [itsNo, setItsNo] = useState("");
+  const savedTicket = getSavedPendingTicket();
+  const [requestId, setRequestId] = useState(savedTicket?.request_id || "");
+  const [itsNo, setItsNo] = useState(savedTicket?.its_no || "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ApplicationStatusResponse | null>(null);
 
-  const handleLookup = async (e: FormEvent) => {
-    e.preventDefault();
+  const runLookup = useCallback(async (reqId: string, its: string) => {
     setError(null);
     setResult(null);
-
-    if (!requestId.trim() || !/^[0-9]{8}$/.test(itsNo.trim())) {
-      setError("Please enter both your Request ID and 8-digit ITS Number.");
-      return;
-    }
-
     setLoading(true);
     try {
-      const data = await lookupApplicationStatus(requestId.trim(), itsNo.trim());
+      const data = await lookupApplicationStatus(reqId.trim(), its.trim());
       setResult(data);
+      if (data.status !== "PENDING_ADMIN_APPROVAL") {
+        clearSavedPendingTicket();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to find application.");
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    if (savedTicket?.request_id && savedTicket?.its_no) {
+      runLookup(savedTicket.request_id, savedTicket.its_no);
+    }
+  }, [runLookup]);
+
+  const handleLookup = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!requestId.trim() || !/^[0-9]{8}$/.test(itsNo.trim())) {
+      setError("Please enter both your Request ID and 8-digit ITS Number.");
+      return;
+    }
+    await runLookup(requestId, itsNo);
   };
 
   return (
@@ -42,6 +55,7 @@ export function StatusPage() {
           </h1>
           <p style={{ color: "var(--brown-muted)", marginTop: 0, marginBottom: "1.5rem" }}>
             Enter both your Request ID and 8-digit ITS Number to securely view your membership progress.
+            Pending tickets submitted from this browser are automatically restored here until approved.
           </p>
 
           <form onSubmit={handleLookup} className="form-grid" style={{ alignItems: "end" }}>
@@ -138,8 +152,8 @@ export function StatusPage() {
                 </div>
               )}
 
-              <div style={{ display: "flex", gap: "0.85rem", flexWrap: "wrap", marginBottom: "1.75rem" }}>
-                {result.can_upload_receipt && (
+              {result.can_upload_receipt && (
+                <div style={{ display: "flex", gap: "0.85rem", flexWrap: "wrap", marginBottom: "1.75rem" }}>
                   <Link
                     to="/receipt-upload"
                     state={{ requestId: result.request_id, itsNo: result.its_no }}
@@ -148,17 +162,8 @@ export function StatusPage() {
                     <Upload size={17} />
                     <span>Upload Payment Receipt</span>
                   </Link>
-                )}
-                <a
-                  href={result.whatsapp_click_to_chat_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-whatsapp"
-                >
-                  <MessageCircle size={17} />
-                  <span>WhatsApp Enquiry</span>
-                </a>
-              </div>
+                </div>
+              )}
 
               <h3 style={{ fontSize: "1.35rem", marginBottom: "0.75rem" }}>Status Audit Timeline</h3>
               <div style={{ display: "grid", gap: "0.65rem" }}>
