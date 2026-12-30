@@ -1,11 +1,20 @@
-import { CheckCircle2, MessageCircle, Search } from "lucide-react";
+import { CheckCircle2, Search } from "lucide-react";
+import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { StatusBadge } from "../components/StatusBadge";
 import type { RegistrationResponse } from "../types/portal";
+import { getSavedPendingTicket, savePendingTicket } from "../utils/ticketStorage";
 
 export function RegistrationSuccessPage() {
   const location = useLocation();
-  const registration = (location.state as { registration?: RegistrationResponse } | null)?.registration;
+  const stateRegistration = (location.state as { registration?: RegistrationResponse } | null)?.registration;
+  const registration = stateRegistration || getSavedPendingTicket();
+
+  useEffect(() => {
+    if (stateRegistration) {
+      savePendingTicket(stateRegistration);
+    }
+  }, [stateRegistration]);
 
   if (!registration) {
     return (
@@ -45,8 +54,8 @@ export function RegistrationSuccessPage() {
           </div>
 
           <p style={{ color: "var(--brown-muted)", marginBottom: "1.5rem" }}>
-            Your membership request has been recorded and a confirmation email has been queued for{" "}
-            <strong>{registration.email}</strong>. Please save your Request ID below for tracking and receipt upload.
+            Your membership request has been recorded and confirmation notifications have been queued for{" "}
+            <strong>{registration.email}</strong>. Your ticket details are also saved in this browser until your application is approved.
           </p>
 
           <div className="card-muted" style={{ display: "grid", gap: "0.75rem", marginBottom: "1.5rem" }}>
@@ -70,29 +79,17 @@ export function RegistrationSuccessPage() {
 
           <div className="alert alert-info">
             <div>
-              <strong>Next Step:</strong> Wait for administrative review. Once approved, you will receive an email with the official{" "}
+              <strong>Next Step:</strong> Wait for administrative review. Once approved, you will receive an email and WhatsApp message with the official{" "}
               <em>Maktabat Hamidiyah – Marol | Membership Enrollment Guidelines</em> and iJamaat payment instructions.
             </div>
           </div>
 
           <div style={{ display: "flex", gap: "0.85rem", flexWrap: "wrap", marginTop: "1.5rem" }}>
-            <a
-              href={registration.whatsapp_click_to_chat_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-whatsapp"
-            >
-              <MessageCircle size={18} />
-              <span>Open WhatsApp with Prefilled Details</span>
-            </a>
-            <Link to="/status" className="btn btn-secondary">
+            <Link to="/status" className="btn btn-primary">
               <Search size={17} />
               <span>Track Application Status</span>
             </Link>
           </div>
-          <p style={{ fontSize: "0.8rem", color: "var(--brown-muted)", marginTop: "0.75rem", marginBottom: 0 }}>
-            Note: Clicking the WhatsApp button opens WhatsApp with a prefilled message; you must press Send in WhatsApp to deliver it.
-          </p>
         </div>
       </div>
     </section>
