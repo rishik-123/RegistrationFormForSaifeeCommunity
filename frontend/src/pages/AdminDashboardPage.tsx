@@ -2,6 +2,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Download,
+  Eye,
   FileSpreadsheet,
   LogOut,
   RefreshCw,
@@ -12,11 +13,13 @@ import { useNavigate } from "react-router-dom";
 import {
   approveRegistration,
   downloadAdminExport,
+  fetchAdminReceiptUrl,
   fetchAdminRegistrations,
   rejectRegistration,
+  verifyAdminPayment,
 } from "../api/client";
 import { StatusBadge } from "../components/StatusBadge";
-import type { AdminRegistrationItem, ApplicationStatus } from "../types/portal";
+import type { AdminReceiptUrlResponse, AdminRegistrationItem, ApplicationStatus } from "../types/portal";
 import { ADMIN_TOKEN_KEY, ADMIN_USER_KEY } from "./AdminLoginPage";
 
 const STATUS_OPTIONS: { value: "" | ApplicationStatus; label: string }[] = [
@@ -56,6 +59,16 @@ export function AdminDashboardPage() {
   // Reject modal state
   const [rejectTarget, setRejectTarget] = useState<AdminRegistrationItem | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
+
+  // Receipt preview & payment verification state
+  const [receiptPreview, setReceiptPreview] = useState<AdminReceiptUrlResponse | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [paymentTarget, setPaymentTarget] = useState<{
+    item: AdminRegistrationItem;
+    action: "VERIFIED" | "REJECTED";
+  } | null>(null);
+  const [paymentRef, setPaymentRef] = useState("");
+  const [paymentNotes, setPaymentNotes] = useState("");
 
   const loadData = useCallback(async () => {
     if (!token) {
@@ -125,6 +138,54 @@ export function AdminDashboardPage() {
     setRejectTarget(item);
     setRejectionReason("");
     setModalError(null);
+  };
+
+  const handleViewReceipt = async (item: AdminRegistrationItem) => {
+    if (!token) return;
+    setPreviewLoading(true);
+    setError(null);
+    try {
+      const data = await fetchAdminReceiptUrl(token, item.request_id);
+      setReceiptPreview(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load receipt preview.");
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const openPaymentModal = (item: AdminRegistrationItem, action: "VERIFIED" | "REJECTED") => {
+    setPaymentTarget({ item, action });
+    setPaymentRef("");
+    setPaymentNotes("");
+    setModalError(null);
+  };
+
+  const handleConfirmPaymentDecision = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!token || !paymentTarget) return;
+    if (paymentTarget.action === "REJECTED" && paymentNotes.trim().length < 3) {
+      setModalError("Please provide a rejection reason (at least 3 characters).");
+      return;
+    }
+    setActionBusy(true);
+    setModalError(null);
+    try {
+      const res = await verifyAdminPayment(
+        token,
+        paymentTarget.item.request_id,
+        paymentTarget.action,
+        paymentNotes,
+        paymentRef
+      );
+      setNotice(res.message);
+      setPaymentTarget(null);
+      await loadData();
+    } catch (err) {
+      setModalError(err instanceof Error ? err.message : "Payment verification failed.");
+    } finally {
+      setActionBusy(false);
+    }
   };
 
   const handleConfirmApprove = async (e: FormEvent) => {
@@ -350,30 +411,69 @@ export function AdminDashboardPage() {
                         )}
                       </td>
                       <td>
-                        {item.status === "PENDING_ADMIN_APPROVAL" ? (
-                          <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap" }}>
+                        <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap", alignItems: "center" }}>
+                          {item.latest_receipt && (
                             <button
                               type="button"
-                              className="btn btn-primary btn-sm"
-                              onClick={() => openApproveModal(item)}
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => handleViewReceipt(item)}
+                              disabled={previewLoading}
                             >
-                              <CheckCircle2 size={14} />
-                              <span>Approve</span>
+                              <Eye size={14} />
+                              <span>View Receipt</span>
                             </button>
-                            <button
-                              type="button"
-                              className="btn btn-danger btn-sm"
-                              onClick={() => openRejectModal(item)}
-                            >
-                              <XCircle size={14} />
-                              <span>Reject</span>
-                            </button>
-                          </div>
-                        ) : (
-                          <span style={{ fontSize: "0.8rem", color: "var(--brown-muted)" }}>
-                            Decision recorded
-                          </span>
-                        )}
+                          )}
+
+                          {item.status === "PENDING_ADMIN_APPROVAL" && (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-sm"
+                                onClick={() => openApproveModal(item)}
+                              >
+                                <CheckCircle2 size={14} />
+                                <span>Approve</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-danger btn-sm"
+                                onClick={() => openRejectModal(item)}
+                              >
+                                <XCircle size={14} />
+                                <span>Reject</span>
+                              </button>
+                            </>
+                          )}
+
+                          {item.status === "RECEIPT_SUBMITTED" && (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-sm"
+                                onClick={() => openPaymentModal(item, "VERIFIED")}
+                              >
+                                <CheckCircle2 size={14} />
+                                <span>Verify Payment</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-danger btn-sm"
+                                onClick={() => openPaymentModal(item, "REJECTED")}
+                              >
+                                <XCircle size={14} />
+                                <span>Reject Payment</span>
+                              </button>
+                            </>
+                          )}
+
+                          {item.status !== "PENDING_ADMIN_APPROVAL" &&
+                            item.status !== "RECEIPT_SUBMITTED" &&
+                            !item.latest_receipt && (
+                              <span style={{ fontSize: "0.8rem", color: "var(--brown-muted)" }}>
+                                Decision recorded
+                              </span>
+                            )}
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -494,6 +594,137 @@ export function AdminDashboardPage() {
                 </button>
                 <button type="submit" className="btn btn-danger" disabled={actionBusy}>
                   {actionBusy ? "Rejecting..." : "Confirm Rejection"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Receipt Preview Modal */}
+      {receiptPreview && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="receipt-preview-title">
+          <div className="modal-card" style={{ maxWidth: "680px" }}>
+            <h2 id="receipt-preview-title" style={{ fontSize: "1.65rem", marginBottom: "0.25rem" }}>
+              Payment Receipt — {receiptPreview.request_id}
+            </h2>
+            <p style={{ color: "var(--brown-muted)", fontSize: "0.88rem", marginTop: 0 }}>
+              {receiptPreview.original_filename} ({receiptPreview.mime_type})
+            </p>
+
+            {receiptPreview.mime_type.startsWith("image/") ? (
+              <div style={{ textAlign: "center", background: "var(--bg-beige-soft)", padding: "0.75rem", borderRadius: "10px", border: "1px solid var(--border-warm)" }}>
+                <img
+                  src={receiptPreview.signed_url}
+                  alt={receiptPreview.original_filename}
+                  style={{ maxWidth: "100%", maxHeight: "460px", objectFit: "contain", borderRadius: "6px" }}
+                />
+              </div>
+            ) : (
+              <div className="alert alert-info">
+                <div>
+                  PDF receipt ready.{" "}
+                  <a
+                    href={receiptPreview.signed_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ textDecoration: "underline", fontWeight: 700 }}
+                  >
+                    Open PDF Receipt in New Tab
+                  </a>
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.65rem", marginTop: "1rem" }}>
+              <a
+                href={receiptPreview.signed_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-secondary"
+              >
+                Open Original
+              </a>
+              <button type="button" className="btn btn-primary" onClick={() => setReceiptPreview(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Payment Verification Modal */}
+      {paymentTarget && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="payment-modal-title">
+          <div className="modal-card">
+            <h2 id="payment-modal-title" style={{ fontSize: "1.65rem", marginBottom: "0.35rem" }}>
+              {paymentTarget.action === "VERIFIED" ? "Verify Payment Receipt" : "Reject Payment Receipt"}
+            </h2>
+            <p style={{ color: "var(--brown-muted)", fontSize: "0.9rem", marginTop: 0 }}>
+              Request <strong>{paymentTarget.item.request_id}</strong> (ITS: {paymentTarget.item.its_no})
+            </p>
+
+            {modalError && (
+              <div className="alert alert-error">
+                <AlertCircle size={17} style={{ flexShrink: 0, marginTop: "2px" }} />
+                <span>{modalError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleConfirmPaymentDecision} style={{ display: "grid", gap: "1rem" }}>
+              {paymentTarget.action === "VERIFIED" && (
+                <div className="form-field">
+                  <label className="form-label" htmlFor="pay_ref">
+                    VERIFICATION / TRANSACTION REFERENCE (OPTIONAL)
+                  </label>
+                  <input
+                    id="pay_ref"
+                    className="form-input"
+                    value={paymentRef}
+                    onChange={(e) => setPaymentRef(e.target.value)}
+                    placeholder="Auto-generated if left blank"
+                  />
+                </div>
+              )}
+
+              <div className="form-field">
+                <label className="form-label" htmlFor="pay_notes">
+                  {paymentTarget.action === "REJECTED" ? "REJECTION REASON (REQUIRED) *" : "VERIFICATION NOTES (OPTIONAL)"}
+                </label>
+                <textarea
+                  id="pay_notes"
+                  className="form-input"
+                  rows={3}
+                  value={paymentNotes}
+                  onChange={(e) => setPaymentNotes(e.target.value)}
+                  placeholder={
+                    paymentTarget.action === "REJECTED"
+                      ? "Explain why the receipt was rejected (applicant can re-upload)..."
+                      : "Optional notes..."
+                  }
+                  required={paymentTarget.action === "REJECTED"}
+                />
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.65rem", marginTop: "0.5rem" }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setPaymentTarget(null)}
+                  disabled={actionBusy}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className={`btn ${paymentTarget.action === "VERIFIED" ? "btn-primary" : "btn-danger"}`}
+                  disabled={actionBusy}
+                >
+                  {actionBusy
+                    ? "Saving..."
+                    : paymentTarget.action === "VERIFIED"
+                      ? "Confirm Payment Verified"
+                      : "Confirm Payment Rejected"}
                 </button>
               </div>
             </form>
