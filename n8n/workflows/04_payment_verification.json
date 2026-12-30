@@ -1,0 +1,106 @@
+{
+  "name": "MHM - 04 Payment Verification Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mhm-payment-verification",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-pay-ver",
+      "name": "Webhook - Payment Verification",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.body.verification_status }}",
+              "rightValue": "VERIFIED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "branch-pay-ver",
+      "name": "Verified or Rejected Branch",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "toEmail": "={{ $json.body.recipient_email }}",
+        "subject": "=Maktabat Hamidiyah – Marol | Payment Verified ({{ $json.body.request_id }})",
+        "emailFormat": "text",
+        "text": "=Dear {{ $json.body.recipient_name }},\n\nSalaam-e-Jameel,\n\nYour payment for Maktabat Hamidiyah – Marol membership has been verified.\n\nRequest ID: {{ $json.body.request_id }}\nVerification Reference: {{ $json.body.verification_reference }}\nStatus: {{ $json.body.status }}\n\nYou will receive your official membership receipt shortly.\n\nWith warm regards,\nMaktabat Hamidiyah – Marol"
+      },
+      "id": "send-pay-verified-email",
+      "name": "Send Payment Verified Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [760, 180]
+    },
+    {
+      "parameters": {
+        "toEmail": "={{ $json.body.recipient_email }}",
+        "subject": "=Maktabat Hamidiyah – Marol | Payment Receipt Rejected ({{ $json.body.request_id }})",
+        "emailFormat": "text",
+        "text": "=Dear {{ $json.body.recipient_name }},\n\nSalaam-e-Jameel,\n\nYour submitted payment receipt for Request ID {{ $json.body.request_id }} could not be verified.\n\nReason: {{ $json.body.notes || 'Please re-upload a clear payment receipt.' }}\n\nPlease return to the portal and upload a valid payment receipt.\n\nWith warm regards,\nMaktabat Hamidiyah – Marol"
+      },
+      "id": "send-pay-rejected-email",
+      "name": "Send Payment Rejected Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [760, 420]
+    }
+  ],
+  "connections": {
+    "Webhook - Payment Verification": {
+      "main": [
+        [
+          {
+            "node": "Verified or Rejected Branch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verified or Rejected Branch": {
+      "main": [
+        [
+          {
+            "node": "Send Payment Verified Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Payment Rejected Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
