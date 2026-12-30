@@ -114,8 +114,27 @@ export interface AdminRegistrationItem {
   admin_reference: string | null;
   decision_timestamp: string | null;
   external_entry_confirmed: boolean;
+  latest_receipt: ReceiptSummary | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface AdminReceiptUrlResponse {
+  request_id: string;
+  receipt_id: number;
+  original_filename: string;
+  mime_type: string;
+  signed_url: string;
+}
+
+export interface PaymentVerificationResponse {
+  request_id: string;
+  verification_status: string;
+  new_status: ApplicationStatus;
+  processed_at: string;
+  duplicate: boolean;
+  receipt_handoff_ready: boolean;
+  message: string;
 }
 
 export interface AdminRegistrationListResponse {
