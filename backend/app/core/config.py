@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     N8N_WEBHOOK_REGISTRATION_SUBMITTED: str = "http://localhost:5678/webhook/mhm-registration-submitted"
     N8N_WEBHOOK_ADMIN_DECISION: str = "http://localhost:5678/webhook/mhm-admin-decision"
     N8N_WEBHOOK_RECEIPT_SUBMITTED: str = "http://localhost:5678/webhook/mhm-receipt-submitted"
+    N8N_WEBHOOK_PAYMENT_VERIFICATION: str = "http://localhost:5678/webhook/mhm-payment-verification"
     N8N_OUTBOUND_AUTH_TOKEN: str = ""
 
     ADMIN_PORTAL_USERNAME: str = "admin"
