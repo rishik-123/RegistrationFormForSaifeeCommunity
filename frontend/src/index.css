@@ -327,6 +327,31 @@ a {
   box-shadow: 0 0 0 3px rgba(78, 47, 38, 0.12);
 }
 
+.phone-input-group {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.country-code-select {
+  width: 132px;
+  flex-shrink: 0;
+  padding: 0.75rem 0.55rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  color: var(--brown-deep);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.country-code-select:focus {
+  outline: none;
+  border-color: var(--brown-primary);
+  box-shadow: 0 0 0 3px rgba(78, 47, 38, 0.12);
+}
+
 .field-error {
   font-size: 0.8rem;
   color: var(--danger-text);
