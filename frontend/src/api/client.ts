@@ -1,8 +1,10 @@
 import type {
   AdminActionResponse,
   AdminLoginResponse,
+  AdminReceiptUrlResponse,
   AdminRegistrationListResponse,
   ApplicationStatusResponse,
+  PaymentVerificationResponse,
   PortalConfig,
   ReceiptUploadResponse,
   RegistrationPayload,
@@ -189,4 +191,36 @@ export async function rejectRegistration(
     body: JSON.stringify({ rejection_reason }),
   });
   return parseJsonOrThrow<AdminActionResponse>(res);
+}
+
+export async function fetchAdminReceiptUrl(
+  token: string,
+  requestId: string
+): Promise<AdminReceiptUrlResponse> {
+  const res = await fetch(`${API_BASE}/admin/registrations/${encodeURIComponent(requestId)}/receipt-url`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return parseJsonOrThrow<AdminReceiptUrlResponse>(res);
+}
+
+export async function verifyAdminPayment(
+  token: string,
+  requestId: string,
+  verification_status: "VERIFIED" | "REJECTED",
+  notes?: string,
+  verification_reference?: string
+): Promise<PaymentVerificationResponse> {
+  const res = await fetch(`${API_BASE}/admin/registrations/${encodeURIComponent(requestId)}/verify-payment`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      verification_status,
+      notes: notes?.trim() || undefined,
+      verification_reference: verification_reference?.trim() || undefined,
+    }),
+  });
+  return parseJsonOrThrow<PaymentVerificationResponse>(res);
 }
