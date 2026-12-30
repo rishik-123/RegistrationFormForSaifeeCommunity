@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { submitRegistration } from "../api/client";
 import type { RegistrationPayload } from "../types/portal";
+import { savePendingTicket } from "../utils/ticketStorage";
 
 const CONSENT_TEXT =
   "I have provided accurate information and agree to abide by the applicable rules, regulations and membership guidelines of Maktabat Hamidiyah – Marol.";
@@ -69,6 +70,7 @@ export function RegisterPage() {
     setSubmitting(true);
     try {
       const response = await submitRegistration(form);
+      savePendingTicket(response);
       navigate("/register/success", { state: { registration: response } });
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : "Unable to submit registration.");
