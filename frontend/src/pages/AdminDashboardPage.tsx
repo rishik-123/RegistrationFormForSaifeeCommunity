@@ -603,21 +603,43 @@ export function AdminDashboardPage() {
 
       {/* Receipt Preview Modal */}
       {receiptPreview && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="receipt-preview-title">
-          <div className="modal-card" style={{ maxWidth: "680px" }}>
-            <h2 id="receipt-preview-title" style={{ fontSize: "1.65rem", marginBottom: "0.25rem" }}>
-              Payment Receipt — {receiptPreview.request_id}
-            </h2>
-            <p style={{ color: "var(--brown-muted)", fontSize: "0.88rem", marginTop: 0 }}>
-              {receiptPreview.original_filename} ({receiptPreview.mime_type})
-            </p>
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="receipt-preview-title"
+          onClick={() => setReceiptPreview(null)}
+        >
+          <div
+            className="modal-card"
+            style={{ maxWidth: "680px" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "1rem" }}>
+              <div>
+                <h2 id="receipt-preview-title" style={{ fontSize: "1.65rem", marginBottom: "0.25rem" }}>
+                  Payment Receipt — {receiptPreview.request_id}
+                </h2>
+                <p style={{ color: "var(--brown-muted)", fontSize: "0.88rem", marginTop: 0 }}>
+                  {receiptPreview.original_filename} ({receiptPreview.mime_type})
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                aria-label="Close receipt preview"
+                onClick={() => setReceiptPreview(null)}
+              >
+                ✕ Close
+              </button>
+            </div>
 
             {receiptPreview.mime_type.startsWith("image/") ? (
               <div style={{ textAlign: "center", background: "var(--bg-beige-soft)", padding: "0.75rem", borderRadius: "10px", border: "1px solid var(--border-warm)" }}>
                 <img
                   src={receiptPreview.signed_url}
                   alt={receiptPreview.original_filename}
-                  style={{ maxWidth: "100%", maxHeight: "460px", objectFit: "contain", borderRadius: "6px" }}
+                  style={{ maxWidth: "100%", maxHeight: "55vh", objectFit: "contain", borderRadius: "6px" }}
                 />
               </div>
             ) : (
