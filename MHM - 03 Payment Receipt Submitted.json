@@ -1,0 +1,528 @@
+{
+  "name": "MHM - 03 Payment Receipt Submitted",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mhm-registration-submitted",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "fc3b5dca-823f-4712-b82d-8a25dd586514",
+      "name": "Webhook - Registration Submitted",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -544,
+        -112
+      ],
+      "webhookId": "d8ef45ed-e679-4ab0-8acf-6a72f30657c1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.body.event}}",
+              "operation": "equals",
+              "value2": "REGISTRATION_SUBMITTED"
+            },
+            {
+              "value1": "={{$json.body.recipient_email}}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1a324d7-218f-4e3f-8dc9-bdebf83b8833",
+      "name": "Validate Event",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -272,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "rishikjariwala54@gmail.com",
+        "toEmail": "={{$json.body.recipient_email}}",
+        "subject": "=Maktabat Hamidiyah – Marol | Registration Received ({{$json.body.request_id}})",
+        "emailFormat": "=text",
+        "text": "=Salaam-e-Jameel,\n\nWe have received your membership registration request for Maktabat Hamidiyah – Marol.\n\nRequest ID: {{ $json.body.request_id }}\nMarol File No: {{ $json.body.marol_file_no }}\nITS No: {{ $json.body.its_no }}\nCurrent Status: {{ $json.body.status }}\n\nYour application is currently pending administrative approval. You will receive another email once reviewed.\n\nWith warm regards,\nMaktabat Hamidiyah – Marol",
+        "options": {}
+      },
+      "id": "f9ad03b5-637f-45a0-b3a1-eff7464275a2",
+      "name": "Send Registration Confirmation Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        256,
+        -128
+      ],
+      "webhookId": "ca29e090-8135-44ec-81a0-68fb1e1b2ec3",
+      "credentials": {
+        "smtp": {
+          "id": "8OFdCBmf414OG6X0",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mhm-admin-decision",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "e17ff2f9-12c2-4a87-a815-37e0fd9af4e4",
+      "name": "Webhook - Admin Decision",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -512,
+        208
+      ],
+      "webhookId": "5e3376ec-5605-472c-8c6d-717205de4d16"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.body.decision}}",
+              "operation": "equals",
+              "value2": "APPROVED"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "04abbd6c-ec9f-4187-9696-46c5a514d1dc",
+      "name": "Approval or Rejection Branch",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -176,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{$env.MHM_SMTP_FROM_EMAIL}}",
+        "toEmail": "={{$json.body.guidelines_email.recipient_email}}",
+        "subject": "={{$json.body.guidelines_email.subject}}",
+        "emailFormat": "text",
+        "text": "={{ $json.body.guidelines_email.body_text }}",
+        "options": {}
+      },
+      "id": "9648e743-0d90-4314-8d81-d90690449e37",
+      "name": "Send Official Guidelines Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        256,
+        112
+      ],
+      "webhookId": "d686a1e1-0c60-423e-a940-c873cfd37570",
+      "credentials": {
+        "smtp": {
+          "id": "8OFdCBmf414OG6X0",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{$env.MHM_SMTP_FROM_EMAIL}}",
+        "toEmail": "={{$json.body.recipient_email}}",
+        "subject": "Maktabat Hamidiyah – Marol | Membership Application Update ({{$json.body.request_id}})",
+        "emailFormat": "text",
+        "text": "=Dear {{ $json.body.recipient_name }},\n\nSalaam-e-Jameel,\n\nWe regret to inform you that your membership registration request ({{ $json.body.request_id }}, ITS: {{ $json.body.its_no }}) could not be approved at this time.\n\nReason: {{ $json.body.rejection_reason || 'Please contact Maktabat Hamidiyah – Marol administration for clarification.' }}\n\nWith warm regards,\nMaktabat Hamidiyah – Marol Administration",
+        "options": {}
+      },
+      "id": "ebe7830a-80f4-48a3-89ee-c771dda524d5",
+      "name": "Send Rejection Notification Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        272,
+        336
+      ],
+      "webhookId": "f2510e6c-950a-44f8-a430-6ae69448c3e6",
+      "credentials": {
+        "smtp": {
+          "id": "8OFdCBmf414OG6X0",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mhm-receipt-submitted",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "dca5e4af-0961-4f08-af4b-20243db676ed",
+      "name": "Webhook - Receipt Submitted",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        592
+      ],
+      "webhookId": "e88df1cd-1e18-46c0-9ba7-0070f339aa94"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{$env.MHM_SMTP_FROM_EMAIL}}",
+        "toEmail": "={{$json.body.verification_team_email}}",
+        "subject": "Payment Receipt Verification Required – {{$json.body.request_id}}",
+        "emailFormat": "text",
+        "text": "=A payment receipt has been submitted and requires verification.\n\nRequest ID: {{ $json.body.request_id }}\nITS No: {{ $json.body.its_no }}\nMarol File No: {{ $json.body.marol_file_no }}\nReceipt ID: {{ $json.body.receipt_id }}\nFilename: {{ $json.body.original_filename }}\nFile Size: {{ $json.body.file_size_bytes }} bytes\nStatus: {{ $json.body.status }}",
+        "options": {}
+      },
+      "id": "6a922ce9-f4aa-4172-915e-0a5baf7441c4",
+      "name": "Notify Payment Verification Team",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        32,
+        512
+      ],
+      "webhookId": "7cedc8b9-02e2-4544-bfe9-aa298ff172fa",
+      "credentials": {
+        "smtp": {
+          "id": "8OFdCBmf414OG6X0",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{$env.MHM_SMTP_FROM_EMAIL}}",
+        "toEmail": "={{$json.body.recipient_email}}",
+        "subject": "Maktabat Hamidiyah – Marol | Payment Receipt Received ({{$json.body.request_id}})",
+        "emailFormat": "text",
+        "text": "=Dear {{ $json.body.recipient_name }},\n\nSalaam-e-Jameel,\n\nWe have received your payment receipt ({{ $json.body.original_filename }}) for Request ID {{ $json.body.request_id }}.\n\nCurrent Status: RECEIPT_SUBMITTED\n\nPlease note that receipt submission does not automatically mark your payment as verified. Our payment verification team will review your receipt and update your application status.\n\nWith warm regards,\nMaktabat Hamidiyah – Marol",
+        "options": {}
+      },
+      "id": "6e94970b-271d-4596-9ab7-a7a46a323f2e",
+      "name": "Send Applicant Acknowledgement",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        32,
+        736
+      ],
+      "webhookId": "77b3f77f-b92b-4319-befb-d7cde39451e9",
+      "credentials": {
+        "smtp": {
+          "id": "8OFdCBmf414OG6X0",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3000/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "911cab56cdf24036bc47f5e5ff59cf16"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "=json",
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "jsonBody": "={\n  \"session\": \"default\",\n  \"chatId\": \"{{ $('Webhook - Registration Submitted').item.json.body.whatsapp_number.replace('+', '') }}@c.us\",\n  \"text\": \"Salaam-e-Jameel, your Maktabat Hamidiyah – Marol registration ({{ $('Webhook - Registration Submitted').item.json.body.request_id }}) has been received and is pending admin approval.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        464,
+        -128
+      ],
+      "id": "03aab865-c58d-4bb4-9fb8-ad42cfaf1d32",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3000/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "911cab56cdf24036bc47f5e5ff59cf16"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "=json",
+        "specifyBody": "json",
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "jsonBody": "={\n  \"session\": \"default\",\n  \"chatId\": \"{{ $('Webhook - Admin Decision').item.json.body.whatsapp_number.replace('+', '') }}@c.us\",\n  \"text\": \"{{ $('Webhook - Admin Decision').item.json.body.guidelines_email.body_text }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        464,
+        112
+      ],
+      "id": "bcb3b2b8-8fa1-4b19-8a14-8d9ad14901b7",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3000/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "911cab56cdf24036bc47f5e5ff59cf16"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "=json",
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "jsonBody": "={\n  \"session\": \"default\",\n  \"chatId\": \"{{ $('Webhook - Admin Decision').item.json.body.whatsapp_number.replace('+', '') }}@c.us\",\n  \"text\": \"Salaam-e-Jameel, your Maktabat Hamidiyah – Marol request ({{ $('Webhook - Admin Decision').item.json.body.request_id }}) was not approved. Reason: {{ $('Webhook - Admin Decision').item.json.body.rejection_reason }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        480,
+        336
+      ],
+      "id": "6f9fc159-33f3-4cad-b1cd-d47371517b42",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3000/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "911cab56cdf24036bc47f5e5ff59cf16"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "=json",
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "jsonBody": "={\n  \"session\": \"default\",\n  \"chatId\": \"{{ $('Webhook - Receipt Submitted').item.json.body.whatsapp_number.replace('+', '') }}@c.us\",\n  \"text\": \"Salaam-e-Jameel, we have received your payment receipt for Request ID {{ $('Webhook - Receipt Submitted').item.json.body.request_id }}. It is now pending verification.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        512
+      ],
+      "id": "ef502a68-fe7a-4770-9c4a-f99f7e7c54c3",
+      "name": "HTTP Request3"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3000/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "911cab56cdf24036bc47f5e5ff59cf16"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "=json",
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "jsonBody": "={\n  \"session\": \"default\",\n  \"chatId\": \"{{ $('Webhook - Receipt Submitted').item.json.body.whatsapp_number.replace('+', '') }}@c.us\",\n  \"text\": \"Salaam-e-Jameel, we have received your payment receipt for Request ID {{ $('Webhook - Receipt Submitted').item.json.body.request_id }}. It is now pending verification.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        736
+      ],
+      "id": "0cfc45c3-ca4d-4dcb-93dc-b4af80494106",
+      "name": "HTTP Request4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook - Registration Submitted": {
+      "main": [
+        [
+          {
+            "node": "Validate Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Event": {
+      "main": [
+        [
+          {
+            "node": "Send Registration Confirmation Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Admin Decision": {
+      "main": [
+        [
+          {
+            "node": "Approval or Rejection Branch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval or Rejection Branch": {
+      "main": [
+        [
+          {
+            "node": "Send Official Guidelines Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Rejection Notification Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Receipt Submitted": {
+      "main": [
+        [
+          {
+            "node": "Notify Payment Verification Team",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Applicant Acknowledgement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Registration Confirmation Email": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Official Guidelines Email": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Rejection Notification Email": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Payment Verification Team": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Applicant Acknowledgement": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "8f38632c-68b4-4d06-bf71-c45143255692",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "95744a3477b0a3a3272b1e004274a2d1dad15cf7dffa5e17b8da106b8caaf8d1"
+  },
+  "id": "zd4xTeBUtZPya90l",
+  "tags": []
+}
