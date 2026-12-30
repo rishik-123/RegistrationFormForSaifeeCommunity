@@ -402,6 +402,16 @@ def verify_payment_in_portal(
     db.commit()
     db.refresh(registration)
 
+    workflow = N8nWorkflowService()
+    workflow.trigger_payment_verification(
+        db=db,
+        registration=registration,
+        verification_status=payload.verification_status,
+        verification_reference=ver_ref,
+        verification_timestamp=now,
+        notes=payload.notes,
+    )
+
     handoff_ready = new_status == ApplicationStatus.PAYMENT_VERIFIED
     if handoff_ready:
         dispatch_receipt_handoff(db, registration.request_id)

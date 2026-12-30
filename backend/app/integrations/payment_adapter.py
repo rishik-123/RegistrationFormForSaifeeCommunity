@@ -14,6 +14,7 @@ from app.schemas.membership import (
     PaymentVerificationRequest,
     PaymentVerificationResponse,
 )
+from app.services.n8n_service import N8nWorkflowService
 
 
 class BasePaymentVerificationAdapter(ABC):
@@ -128,6 +129,15 @@ class WebhookPaymentVerificationAdapter(BasePaymentVerificationAdapter):
 
         db.commit()
         db.refresh(registration)
+
+        N8nWorkflowService().trigger_payment_verification(
+            db=db,
+            registration=registration,
+            verification_status=payload.verification_status,
+            verification_reference=payload.verification_reference,
+            verification_timestamp=payload.verification_timestamp,
+            notes=payload.notes,
+        )
 
         handoff_ready = new_status == ApplicationStatus.PAYMENT_VERIFIED
         if handoff_ready:
