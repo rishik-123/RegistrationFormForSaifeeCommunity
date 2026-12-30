@@ -8,6 +8,20 @@ import { savePendingTicket } from "../utils/ticketStorage";
 const CONSENT_TEXT =
   "I have provided accurate information and agree to abide by the applicable rules, regulations and membership guidelines of Maktabat Hamidiyah – Marol.";
 
+const COUNTRY_CODES = [
+  { code: "+91", label: "🇮🇳 +91 IN" },
+  { code: "+971", label: "🇦🇪 +971 AE" },
+  { code: "+965", label: "🇰🇼 +965 KW" },
+  { code: "+968", label: "🇴🇲 +968 OM" },
+  { code: "+974", label: "🇶🇦 +974 QA" },
+  { code: "+966", label: "🇸🇦 +966 SA" },
+  { code: "+973", label: "🇧🇭 +973 BH" },
+  { code: "+44", label: "🇬🇧 +44 GB" },
+  { code: "+1", label: "🇺🇸 +1 US" },
+  { code: "+65", label: "🇸🇬 +65 SG" },
+  { code: "+61", label: "🇦🇺 +61 AU" },
+];
+
 const INITIAL_FORM: RegistrationPayload = {
   marol_file_no: "",
   its_no: "",
@@ -20,14 +34,24 @@ const INITIAL_FORM: RegistrationPayload = {
   consent_accepted: false,
 };
 
+function buildFullPhone(countryCode: string, localInput: string): string {
+  const cleaned = localInput.replace(/[\s\-()]/g, "").trim();
+  if (!cleaned) return "";
+  if (cleaned.startsWith("+")) return cleaned;
+  const digitsOnly = cleaned.replace(/^0+/, "");
+  return `${countryCode}${digitsOnly}`;
+}
+
 export function RegisterPage() {
   const navigate = useNavigate();
   const [form, setForm] = useState<RegistrationPayload>(INITIAL_FORM);
+  const [mobileCode, setMobileCode] = useState("+91");
+  const [whatsappCode, setWhatsappCode] = useState("+91");
   const [errors, setErrors] = useState<Partial<Record<keyof RegistrationPayload, string>>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const validate = (): boolean => {
+  const validate = (fullMobile: string, fullWa: string): boolean => {
     const next: Partial<Record<keyof RegistrationPayload, string>> = {};
     if (!form.marol_file_no.trim() || form.marol_file_no.trim().length < 2) {
       next.marol_file_no = "Please enter a valid Marol File No.";
@@ -44,13 +68,11 @@ export function RegisterPage() {
     if (!form.flat_floor_wing.trim()) {
       next.flat_floor_wing = "Flat / Floor Number and Wing is required.";
     }
-    const cleanMobile = form.mobile_number.replace(/[\s\-()]/g, "");
-    if (!/^\+?[0-9]{10,15}$/.test(cleanMobile)) {
-      next.mobile_number = "Enter a valid 10–15 digit mobile number.";
+    if (!/^\+?[0-9]{10,15}$/.test(fullMobile)) {
+      next.mobile_number = "Enter a valid mobile number (e.g. 10 digits).";
     }
-    const cleanWa = form.whatsapp_number.replace(/[\s\-()]/g, "");
-    if (!/^\+?[0-9]{10,15}$/.test(cleanWa)) {
-      next.whatsapp_number = "Enter a valid 10–15 digit WhatsApp number.";
+    if (!/^\+?[0-9]{10,15}$/.test(fullWa)) {
+      next.whatsapp_number = "Enter a valid WhatsApp number (e.g. 10 digits).";
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       next.email = "Enter a valid email address.";
@@ -65,11 +87,18 @@ export function RegisterPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
-    if (!validate()) return;
+
+    const fullMobile = buildFullPhone(mobileCode, form.mobile_number);
+    const fullWa = buildFullPhone(whatsappCode, form.whatsapp_number);
+    if (!validate(fullMobile, fullWa)) return;
 
     setSubmitting(true);
     try {
-      const response = await submitRegistration(form);
+      const response = await submitRegistration({
+        ...form,
+        mobile_number: fullMobile,
+        whatsapp_number: fullWa,
+      });
       savePendingTicket(response);
       navigate("/register/success", { state: { registration: response } });
     } catch (err) {
@@ -188,15 +217,29 @@ export function RegisterPage() {
                 <label className="form-label" htmlFor="mobile_number">
                   MOBILE NUMBER *
                 </label>
-                <input
-                  id="mobile_number"
-                  className="form-input"
-                  type="tel"
-                  value={form.mobile_number}
-                  onChange={(e) => updateField("mobile_number", e.target.value)}
-                  placeholder="e.g. +919820012345"
-                  required
-                />
+                <div className="phone-input-group">
+                  <select
+                    aria-label="Mobile country code"
+                    className="country-code-select"
+                    value={mobileCode}
+                    onChange={(e) => setMobileCode(e.target.value)}
+                  >
+                    {COUNTRY_CODES.map((c) => (
+                      <option key={c.code + c.label} value={c.code}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    id="mobile_number"
+                    className="form-input"
+                    type="tel"
+                    value={form.mobile_number}
+                    onChange={(e) => updateField("mobile_number", e.target.value)}
+                    placeholder="e.g. 9820012345"
+                    required
+                  />
+                </div>
                 {errors.mobile_number && <span className="field-error">{errors.mobile_number}</span>}
               </div>
 
@@ -204,15 +247,29 @@ export function RegisterPage() {
                 <label className="form-label" htmlFor="whatsapp_number">
                   WHATSAPP NUMBER *
                 </label>
-                <input
-                  id="whatsapp_number"
-                  className="form-input"
-                  type="tel"
-                  value={form.whatsapp_number}
-                  onChange={(e) => updateField("whatsapp_number", e.target.value)}
-                  placeholder="e.g. +919820012345"
-                  required
-                />
+                <div className="phone-input-group">
+                  <select
+                    aria-label="WhatsApp country code"
+                    className="country-code-select"
+                    value={whatsappCode}
+                    onChange={(e) => setWhatsappCode(e.target.value)}
+                  >
+                    {COUNTRY_CODES.map((c) => (
+                      <option key={c.code + c.label} value={c.code}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    id="whatsapp_number"
+                    className="form-input"
+                    type="tel"
+                    value={form.whatsapp_number}
+                    onChange={(e) => updateField("whatsapp_number", e.target.value)}
+                    placeholder="e.g. 9820012345"
+                    required
+                  />
+                </div>
                 {errors.whatsapp_number && <span className="field-error">{errors.whatsapp_number}</span>}
               </div>
 
