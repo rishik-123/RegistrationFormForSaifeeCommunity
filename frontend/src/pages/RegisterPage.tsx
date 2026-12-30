@@ -2,25 +2,12 @@ import { AlertCircle, ArrowRight } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { submitRegistration } from "../api/client";
+import { CountryCodeSelect } from "../components/CountryCodeSelect";
 import type { RegistrationPayload } from "../types/portal";
 import { savePendingTicket } from "../utils/ticketStorage";
 
 const CONSENT_TEXT =
   "I have provided accurate information and agree to abide by the applicable rules, regulations and membership guidelines of Maktabat Hamidiyah – Marol.";
-
-const COUNTRY_CODES = [
-  { code: "+91", label: "🇮🇳 +91 IN" },
-  { code: "+971", label: "🇦🇪 +971 AE" },
-  { code: "+965", label: "🇰🇼 +965 KW" },
-  { code: "+968", label: "🇴🇲 +968 OM" },
-  { code: "+974", label: "🇶🇦 +974 QA" },
-  { code: "+966", label: "🇸🇦 +966 SA" },
-  { code: "+973", label: "🇧🇭 +973 BH" },
-  { code: "+44", label: "🇬🇧 +44 GB" },
-  { code: "+1", label: "🇺🇸 +1 US" },
-  { code: "+65", label: "🇸🇬 +65 SG" },
-  { code: "+61", label: "🇦🇺 +61 AU" },
-];
 
 const INITIAL_FORM: RegistrationPayload = {
   marol_file_no: "",
@@ -218,18 +205,11 @@ export function RegisterPage() {
                   MOBILE NUMBER *
                 </label>
                 <div className="phone-input-group">
-                  <select
-                    aria-label="Mobile country code"
-                    className="country-code-select"
+                  <CountryCodeSelect
+                    ariaLabel="Mobile country code"
                     value={mobileCode}
-                    onChange={(e) => setMobileCode(e.target.value)}
-                  >
-                    {COUNTRY_CODES.map((c) => (
-                      <option key={c.code + c.label} value={c.code}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setMobileCode}
+                  />
                   <input
                     id="mobile_number"
                     className="form-input"
@@ -248,18 +228,11 @@ export function RegisterPage() {
                   WHATSAPP NUMBER *
                 </label>
                 <div className="phone-input-group">
-                  <select
-                    aria-label="WhatsApp country code"
-                    className="country-code-select"
+                  <CountryCodeSelect
+                    ariaLabel="WhatsApp country code"
                     value={whatsappCode}
-                    onChange={(e) => setWhatsappCode(e.target.value)}
-                  >
-                    {COUNTRY_CODES.map((c) => (
-                      <option key={c.code + c.label} value={c.code}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setWhatsappCode}
+                  />
                   <input
                     id="whatsapp_number"
                     className="form-input"
