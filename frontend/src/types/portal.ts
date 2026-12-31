@@ -22,8 +22,8 @@ export interface PortalConfig {
 export interface RegistrationPayload {
   marol_file_no: string;
   its_no: string;
-  sector: string;
-  subsector: string;
+  sector?: string | null;
+  subsector?: string | null;
   flat_floor_wing: string;
   mobile_number: string;
   whatsapp_number: string;
@@ -63,8 +63,8 @@ export interface ApplicationStatusResponse {
   request_id: string;
   marol_file_no: string;
   its_no: string;
-  sector: string;
-  subsector: string;
+  sector: string | null;
+  subsector: string | null;
   flat_floor_wing: string;
   email: string;
   applicant_name: string | null;
@@ -100,8 +100,8 @@ export interface AdminRegistrationItem {
   request_id: string;
   marol_file_no: string;
   its_no: string;
-  sector: string;
-  subsector: string;
+  sector: string | null;
+  subsector: string | null;
   flat_floor_wing: string;
   mobile_number: string;
   whatsapp_number: string;
