@@ -10,8 +10,6 @@ def _valid_registration_payload(**overrides):
     data = {
         "marol_file_no": "MRL-1042",
         "its_no": "30456789",
-        "sector": "Burhani",
-        "subsector": "B-2",
         "flat_floor_wing": "Flat 402, 4th Floor, A Wing",
         "mobile_number": "+919820012345",
         "whatsapp_number": "+919820012345",

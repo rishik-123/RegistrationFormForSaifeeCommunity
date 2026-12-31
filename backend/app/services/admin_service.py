@@ -47,8 +47,8 @@ def _registration_to_export_row(reg: MembershipRegistration) -> list[str]:
     return [
         reg.marol_file_no,
         reg.its_no,
-        reg.sector,
-        reg.subsector,
+        reg.sector or "",
+        reg.subsector or "",
         reg.flat_floor_wing,
         reg.mobile_number,
         reg.whatsapp_number,
