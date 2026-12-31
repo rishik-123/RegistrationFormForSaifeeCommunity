@@ -41,8 +41,8 @@ class MembershipRegistration(Base):
 
     marol_file_no: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
     its_no: Mapped[str] = mapped_column(String(32), index=True, nullable=False)
-    sector: Mapped[str] = mapped_column(String(100), nullable=False)
-    subsector: Mapped[str] = mapped_column(String(100), nullable=False)
+    sector: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    subsector: Mapped[str | None] = mapped_column(String(100), nullable=True)
     flat_floor_wing: Mapped[str] = mapped_column(String(150), nullable=False)
     mobile_number: Mapped[str] = mapped_column(String(20), nullable=False)
     whatsapp_number: Mapped[str] = mapped_column(String(20), nullable=False)

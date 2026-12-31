@@ -24,8 +24,8 @@ def _normalize_phone(value: str) -> str:
 class RegistrationCreateRequest(BaseModel):
     marol_file_no: str = Field(..., min_length=2, max_length=64)
     its_no: str = Field(..., min_length=8, max_length=8)
-    sector: str = Field(..., min_length=2, max_length=100)
-    subsector: str = Field(..., min_length=1, max_length=100)
+    sector: str | None = Field(default=None, max_length=100)
+    subsector: str | None = Field(default=None, max_length=100)
     flat_floor_wing: str = Field(..., min_length=2, max_length=150)
     mobile_number: str = Field(..., min_length=10, max_length=20)
     whatsapp_number: str = Field(..., min_length=10, max_length=20)
@@ -48,7 +48,15 @@ class RegistrationCreateRequest(BaseModel):
             raise ValueError("ITS No must be an 8-digit number.")
         return val
 
-    @field_validator("sector", "subsector", "flat_floor_wing")
+    @field_validator("sector", "subsector")
+    @classmethod
+    def strip_optional_text(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        val = v.strip()
+        return val or None
+
+    @field_validator("flat_floor_wing")
     @classmethod
     def strip_text(cls, v: str) -> str:
         val = v.strip()
@@ -124,8 +132,8 @@ class ApplicationStatusResponse(BaseModel):
     request_id: str
     marol_file_no: str
     its_no: str
-    sector: str
-    subsector: str
+    sector: str | None = None
+    subsector: str | None = None
     flat_floor_wing: str
     email: str
     applicant_name: str | None
@@ -221,8 +229,8 @@ class AdminRegistrationItem(BaseModel):
     request_id: str
     marol_file_no: str
     its_no: str
-    sector: str
-    subsector: str
+    sector: str | None = None
+    subsector: str | None = None
     flat_floor_wing: str
     mobile_number: str
     whatsapp_number: str
@@ -275,8 +283,8 @@ class ReceiptHandoffPayload(BaseModel):
     marol_file_no: str
     its_no: str
     applicant_name: str | None
-    sector: str
-    subsector: str
+    sector: str | None = None
+    subsector: str | None = None
     flat_floor_wing: str
     email: str
     mobile_number: str
