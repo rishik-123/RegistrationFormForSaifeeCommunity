@@ -1,6 +1,6 @@
 # Maktabat Hamidiyah – Marol | Membership Enrollment Portal
 
-A full-stack membership registration, administrative review, and payment receipt verification portal built for **Maktabat Hamidiyah – Marol**.
+A full-stack membership registration, administrative review, and payment receipt verification portal built for the client of **Maktabat Hamidiyah – Marol** as a part of intenrship project.
 
 ## Tech Stack
 
