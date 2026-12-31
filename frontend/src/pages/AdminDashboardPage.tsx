@@ -391,7 +391,9 @@ export function AdminDashboardPage() {
                         <div style={{ fontSize: "0.82rem", color: "var(--brown-muted)" }}>ITS: {item.its_no}</div>
                       </td>
                       <td style={{ fontSize: "0.85rem" }}>
-                        <div>{item.sector} / {item.subsector}</div>
+                        {(item.sector || item.subsector) && (
+                          <div>{[item.sector, item.subsector].filter(Boolean).join(" / ")}</div>
+                        )}
                         <div style={{ color: "var(--brown-muted)" }}>{item.flat_floor_wing}</div>
                       </td>
                       <td style={{ fontSize: "0.85rem" }}>

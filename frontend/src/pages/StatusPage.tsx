@@ -132,10 +132,12 @@ export function StatusPage() {
                   <div style={{ fontSize: "0.78rem", color: "var(--brown-muted)" }}>ITS NO</div>
                   <strong>{result.its_no}</strong>
                 </div>
-                <div>
-                  <div style={{ fontSize: "0.78rem", color: "var(--brown-muted)" }}>SECTOR / SUBSECTOR</div>
-                  <strong>{result.sector} / {result.subsector}</strong>
-                </div>
+                {result.sector && (
+                  <div>
+                    <div style={{ fontSize: "0.78rem", color: "var(--brown-muted)" }}>SECTOR / SUBSECTOR</div>
+                    <strong>{result.sector}{result.subsector ? ` / ${result.subsector}` : ""}</strong>
+                  </div>
+                )}
                 <div>
                   <div style={{ fontSize: "0.78rem", color: "var(--brown-muted)" }}>RESIDENCE</div>
                   <strong>{result.flat_floor_wing}</strong>
