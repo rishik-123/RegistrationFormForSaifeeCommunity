@@ -12,8 +12,6 @@ const CONSENT_TEXT =
 const INITIAL_FORM: RegistrationPayload = {
   marol_file_no: "",
   its_no: "",
-  sector: "",
-  subsector: "",
   flat_floor_wing: "",
   mobile_number: "",
   whatsapp_number: "",
@@ -33,6 +31,7 @@ export function RegisterPage() {
   const navigate = useNavigate();
   const [form, setForm] = useState<RegistrationPayload>(INITIAL_FORM);
   const [mobileCode, setMobileCode] = useState("+91");
+  const [sameForWhatsapp, setSameForWhatsapp] = useState(true);
   const [whatsappCode, setWhatsappCode] = useState("+91");
   const [errors, setErrors] = useState<Partial<Record<keyof RegistrationPayload, string>>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -46,19 +45,13 @@ export function RegisterPage() {
     if (!/^[0-9]{8}$/.test(form.its_no.trim())) {
       next.its_no = "ITS No must be exactly 8 digits.";
     }
-    if (!form.sector.trim()) {
-      next.sector = "Sector is required.";
-    }
-    if (!form.subsector.trim()) {
-      next.subsector = "Subsector is required.";
-    }
     if (!form.flat_floor_wing.trim()) {
       next.flat_floor_wing = "Flat / Floor Number and Wing is required.";
     }
     if (!/^\+?[0-9]{10,15}$/.test(fullMobile)) {
-      next.mobile_number = "Enter a valid mobile number (e.g. 10 digits).";
+      next.mobile_number = "Enter a valid contact number (e.g. 10 digits).";
     }
-    if (!/^\+?[0-9]{10,15}$/.test(fullWa)) {
+    if (!sameForWhatsapp && !/^\+?[0-9]{10,15}$/.test(fullWa)) {
       next.whatsapp_number = "Enter a valid WhatsApp number (e.g. 10 digits).";
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
@@ -76,7 +69,7 @@ export function RegisterPage() {
     setSubmitError(null);
 
     const fullMobile = buildFullPhone(mobileCode, form.mobile_number);
-    const fullWa = buildFullPhone(whatsappCode, form.whatsapp_number);
+    const fullWa = sameForWhatsapp ? fullMobile : buildFullPhone(whatsappCode, form.whatsapp_number);
     if (!validate(fullMobile, fullWa)) return;
 
     setSubmitting(true);
@@ -155,36 +148,6 @@ export function RegisterPage() {
                 {errors.its_no && <span className="field-error">{errors.its_no}</span>}
               </div>
 
-              <div className="form-field">
-                <label className="form-label" htmlFor="sector">
-                  SECTOR *
-                </label>
-                <input
-                  id="sector"
-                  className="form-input"
-                  value={form.sector}
-                  onChange={(e) => updateField("sector", e.target.value)}
-                  placeholder="Enter sector"
-                  required
-                />
-                {errors.sector && <span className="field-error">{errors.sector}</span>}
-              </div>
-
-              <div className="form-field">
-                <label className="form-label" htmlFor="subsector">
-                  SUBSECTOR *
-                </label>
-                <input
-                  id="subsector"
-                  className="form-input"
-                  value={form.subsector}
-                  onChange={(e) => updateField("subsector", e.target.value)}
-                  placeholder="Enter subsector"
-                  required
-                />
-                {errors.subsector && <span className="field-error">{errors.subsector}</span>}
-              </div>
-
               <div className="form-field full-width">
                 <label className="form-label" htmlFor="flat_floor_wing">
                   FLAT / FLOOR NUMBER AND WING *
@@ -200,13 +163,13 @@ export function RegisterPage() {
                 {errors.flat_floor_wing && <span className="field-error">{errors.flat_floor_wing}</span>}
               </div>
 
-              <div className="form-field">
+              <div className="form-field full-width">
                 <label className="form-label" htmlFor="mobile_number">
-                  MOBILE NUMBER *
+                  CONTACT NUMBER *
                 </label>
                 <div className="phone-input-group">
                   <CountryCodeSelect
-                    ariaLabel="Mobile country code"
+                    ariaLabel="Contact country code"
                     value={mobileCode}
                     onChange={setMobileCode}
                   />
@@ -221,30 +184,59 @@ export function RegisterPage() {
                   />
                 </div>
                 {errors.mobile_number && <span className="field-error">{errors.mobile_number}</span>}
+
+                <label
+                  htmlFor="same_for_whatsapp"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.5rem",
+                    marginTop: "0.45rem",
+                    fontSize: "0.88rem",
+                    color: "var(--brown-deep)",
+                    cursor: "pointer",
+                  }}
+                >
+                  <input
+                    id="same_for_whatsapp"
+                    type="checkbox"
+                    checked={sameForWhatsapp}
+                    onChange={(e) => {
+                      setSameForWhatsapp(e.target.checked);
+                      if (e.target.checked && errors.whatsapp_number) {
+                        setErrors((prev) => ({ ...prev, whatsapp_number: undefined }));
+                      }
+                    }}
+                    style={{ width: "16px", height: "16px", accentColor: "var(--brown-primary)" }}
+                  />
+                  <span>Is this the same number for WhatsApp?</span>
+                </label>
               </div>
 
-              <div className="form-field">
-                <label className="form-label" htmlFor="whatsapp_number">
-                  WHATSAPP NUMBER *
-                </label>
-                <div className="phone-input-group">
-                  <CountryCodeSelect
-                    ariaLabel="WhatsApp country code"
-                    value={whatsappCode}
-                    onChange={setWhatsappCode}
-                  />
-                  <input
-                    id="whatsapp_number"
-                    className="form-input"
-                    type="tel"
-                    value={form.whatsapp_number}
-                    onChange={(e) => updateField("whatsapp_number", e.target.value)}
-                    placeholder="e.g. 9820012345"
-                    required
-                  />
+              {!sameForWhatsapp && (
+                <div className="form-field full-width">
+                  <label className="form-label" htmlFor="whatsapp_number">
+                    WHATSAPP NUMBER *
+                  </label>
+                  <div className="phone-input-group">
+                    <CountryCodeSelect
+                      ariaLabel="WhatsApp country code"
+                      value={whatsappCode}
+                      onChange={setWhatsappCode}
+                    />
+                    <input
+                      id="whatsapp_number"
+                      className="form-input"
+                      type="tel"
+                      value={form.whatsapp_number}
+                      onChange={(e) => updateField("whatsapp_number", e.target.value)}
+                      placeholder="e.g. 9820012345"
+                      required
+                    />
+                  </div>
+                  {errors.whatsapp_number && <span className="field-error">{errors.whatsapp_number}</span>}
                 </div>
-                {errors.whatsapp_number && <span className="field-error">{errors.whatsapp_number}</span>}
-              </div>
+              )}
 
               <div className="form-field full-width">
                 <label className="form-label" htmlFor="email">
